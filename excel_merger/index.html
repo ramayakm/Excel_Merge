@@ -1,0 +1,540 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0"/>
+<title>Excel Merger — Combine Sheets Instantly</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@400;500&family=Syne:wght@400;600;700;800&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet"/>
+<style>
+  :root {
+    --bg: #0D1117;
+    --surface: #161B22;
+    --surface2: #1C2330;
+    --border: #30363D;
+    --accent: #3FB950;
+    --accent2: #58A6FF;
+    --accent3: #F78166;
+    --text: #E6EDF3;
+    --muted: #8B949E;
+    --green-glow: rgba(63, 185, 80, 0.15);
+    --blue-glow: rgba(88, 166, 255, 0.12);
+  }
+
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    background: var(--bg) !important;
+    color: var(--text) !important;
+    font-family: 'DM Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    min-height: 100vh;
+    overflow-x: hidden;
+  }
+
+  body::before {
+    content: '';
+    position: fixed;
+    inset: 0;
+    background-image:
+      linear-gradient(rgba(88,166,255,0.04) 1px, transparent 1px),
+      linear-gradient(90deg, rgba(88,166,255,0.04) 1px, transparent 1px);
+    background-size: 40px 40px;
+    pointer-events: none;
+    z-index: 0;
+  }
+
+  .container {
+    position: relative;
+    z-index: 1;
+    max-width: 860px;
+    margin: 0 auto;
+    padding: 48px 24px 80px;
+  }
+
+  header { text-align: center; margin-bottom: 52px; }
+
+  .badge {
+    display: inline-flex;
+    align-items: center;
+    gap: 6px;
+    background: rgba(63, 185, 80, 0.1);
+    border: 1px solid rgba(63, 185, 80, 0.3);
+    color: var(--accent);
+    font-family: 'DM Mono', 'Courier New', monospace;
+    font-size: 11px;
+    padding: 4px 12px;
+    border-radius: 20px;
+    margin-bottom: 20px;
+    letter-spacing: 0.08em;
+  }
+
+  .badge::before { content: '●'; font-size: 8px; animation: pulse 2s infinite; }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  h1 {
+    font-family: 'Syne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: clamp(2rem, 5vw, 3.2rem);
+    font-weight: 800;
+    line-height: 1.1;
+    letter-spacing: -0.02em;
+    margin-bottom: 14px;
+  }
+
+  h1 span {
+    background: linear-gradient(135deg, #3FB950, #58A6FF);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+    background-clip: text;
+  }
+
+  .subtitle {
+    color: var(--muted);
+    font-size: 1.05rem;
+    font-weight: 300;
+    max-width: 480px;
+    margin: 0 auto;
+    line-height: 1.6;
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 36px;
+    margin-bottom: 20px;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 0; right: 0;
+    height: 1px;
+    background: linear-gradient(90deg, transparent, rgba(88,166,255,0.4), transparent);
+  }
+
+  .section-label {
+    font-family: 'DM Mono', 'Courier New', monospace;
+    font-size: 10px;
+    letter-spacing: 0.12em;
+    color: var(--muted);
+    text-transform: uppercase;
+    margin-bottom: 16px;
+    display: flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  .section-label::after {
+    content: '';
+    flex: 1;
+    height: 1px;
+    background: var(--border);
+  }
+
+  .drop-zone {
+    border: 2px dashed var(--border);
+    border-radius: 12px;
+    padding: 52px 24px;
+    text-align: center;
+    cursor: pointer;
+    transition: all 0.25s ease;
+    background: var(--surface2);
+    position: relative;
+  }
+
+  .drop-zone:hover, .drop-zone.dragover {
+    border-color: var(--accent);
+    background: var(--green-glow);
+    transform: scale(1.005);
+  }
+
+  .drop-zone input[type="file"] {
+    position: absolute;
+    inset: 0;
+    opacity: 0;
+    cursor: pointer;
+    width: 100%;
+    height: 100%;
+  }
+
+  .drop-icon { font-size: 48px; margin-bottom: 16px; display: block; }
+  .drop-title { font-family: 'Syne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-size: 1.1rem; font-weight: 600; margin-bottom: 6px; }
+  .drop-hint { color: var(--muted); font-size: 0.85rem; }
+  .drop-hint strong { color: var(--accent2); }
+
+  #file-list { margin-top: 20px; display: flex; flex-direction: column; gap: 8px; }
+
+  .file-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 14px;
+    animation: slideIn 0.2s ease;
+  }
+
+  @keyframes slideIn {
+    from { opacity: 0; transform: translateY(-6px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  .file-icon { font-size: 18px; }
+
+  .file-name {
+    flex: 1;
+    font-family: 'DM Mono', 'Courier New', monospace;
+    font-size: 12px;
+    color: var(--text);
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .file-size { font-family: 'DM Mono', 'Courier New', monospace; font-size: 11px; color: var(--muted); }
+
+  .file-remove {
+    background: none;
+    border: none;
+    color: var(--muted);
+    cursor: pointer;
+    padding: 2px 6px;
+    border-radius: 4px;
+    font-size: 14px;
+    transition: all 0.15s;
+  }
+
+  .file-remove:hover { color: var(--accent3); background: rgba(247,129,102,0.1); }
+
+  .options-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+
+  .option-group label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 8px; font-weight: 500; }
+
+  .option-group input[type="text"] {
+    width: 100%;
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--text);
+    padding: 10px 14px;
+    font-family: 'DM Mono', 'Courier New', monospace;
+    font-size: 13px;
+    outline: none;
+    transition: border-color 0.2s;
+  }
+
+  .option-group input[type="text"]:focus {
+    border-color: var(--accent2);
+    box-shadow: 0 0 0 3px var(--blue-glow);
+  }
+
+  .mode-toggle { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+
+  .mode-btn {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    color: var(--muted);
+    padding: 10px;
+    cursor: pointer;
+    text-align: center;
+    font-size: 12px;
+    font-weight: 500;
+    transition: all 0.2s;
+  }
+
+  .mode-btn.active {
+    background: rgba(63,185,80,0.1);
+    border-color: var(--accent);
+    color: var(--accent);
+  }
+
+  .mode-btn .mode-icon { display: block; font-size: 20px; margin-bottom: 4px; }
+
+  .merge-btn {
+    width: 100%;
+    padding: 16px;
+    background: linear-gradient(135deg, #3FB950, #2ea043);
+    border: none;
+    border-radius: 10px;
+    color: #fff;
+    font-family: 'Syne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+    font-size: 1rem;
+    font-weight: 700;
+    cursor: pointer;
+    transition: all 0.2s ease;
+    position: relative;
+    margin-top: 24px;
+  }
+
+  .merge-btn:hover:not(:disabled) {
+    transform: translateY(-1px);
+    box-shadow: 0 8px 24px rgba(63,185,80,0.3);
+  }
+
+  .merge-btn:disabled { opacity: 0.5; cursor: not-allowed; }
+
+  .merge-btn .btn-loading { display: none; align-items: center; justify-content: center; gap: 8px; }
+  .merge-btn.loading .btn-text { display: none; }
+  .merge-btn.loading .btn-loading { display: flex; }
+
+  .spinner {
+    width: 16px; height: 16px;
+    border: 2px solid rgba(255,255,255,0.3);
+    border-top-color: #fff;
+    border-radius: 50%;
+    animation: spin 0.7s linear infinite;
+  }
+
+  @keyframes spin { to { transform: rotate(360deg); } }
+
+  #result {
+    display: none;
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 28px 36px;
+    margin-top: 20px;
+    animation: fadeUp 0.3s ease;
+  }
+
+  @keyframes fadeUp {
+    from { opacity: 0; transform: translateY(10px); }
+    to { opacity: 1; transform: translateY(0); }
+  }
+
+  #result.success { border-color: rgba(63,185,80,0.4); }
+  #result.error { border-color: rgba(247,129,102,0.4); }
+
+  .result-header { display: flex; align-items: center; gap: 12px; margin-bottom: 16px; }
+  .result-icon { font-size: 28px; }
+  .result-title { font-family: 'Syne', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; font-weight: 700; font-size: 1.05rem; }
+
+  .result-stats { display: flex; gap: 20px; margin-bottom: 20px; flex-wrap: wrap; }
+
+  .stat {
+    background: var(--surface2);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 10px 16px;
+  }
+
+  .stat-val { font-family: 'DM Mono', 'Courier New', monospace; font-size: 1.3rem; font-weight: 500; color: var(--accent); display: block; }
+  .stat-label { font-size: 11px; color: var(--muted); }
+
+  .download-btn {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    background: rgba(88,166,255,0.1);
+    border: 1px solid rgba(88,166,255,0.4);
+    color: var(--accent2);
+    padding: 10px 20px;
+    border-radius: 8px;
+    text-decoration: none;
+    font-weight: 500;
+    font-size: 0.9rem;
+    transition: all 0.2s;
+  }
+
+  .download-btn:hover { background: rgba(88,166,255,0.2); transform: translateY(-1px); }
+
+  .error-msg {
+    color: var(--accent3);
+    font-family: 'DM Mono', 'Courier New', monospace;
+    font-size: 13px;
+    background: rgba(247,129,102,0.08);
+    border-radius: 8px;
+    padding: 12px;
+  }
+
+  footer { text-align: center; margin-top: 48px; color: var(--muted); font-size: 12px; font-family: 'DM Mono', 'Courier New', monospace; }
+
+  @media (max-width: 600px) {
+    .options-grid { grid-template-columns: 1fr; }
+    .card { padding: 24px 20px; }
+  }
+</style>
+</head>
+<body>
+<div class="container">
+
+  <header>
+    <div class="badge">PURE PYTHON · ZERO FRAMEWORKS</div>
+    <h1>Excel <span>Merger</span></h1>
+    <p class="subtitle">Upload multiple Excel sheets, combine them instantly into one clean, formatted file.</p>
+  </header>
+
+  <div class="card">
+    <div class="section-label">01 — Upload Files</div>
+    <div class="drop-zone" id="drop-zone">
+      <input type="file" id="file-input" accept=".xlsx,.xls,.csv" multiple />
+      <span class="drop-icon">📊</span>
+      <div class="drop-title">Drop your Excel files here</div>
+      <div class="drop-hint">or <strong>click to browse</strong> · .xlsx, .xls, .csv supported</div>
+    </div>
+    <div id="file-list"></div>
+  </div>
+
+  <div class="card">
+    <div class="section-label">02 — Options</div>
+
+    <div class="option-group" style="margin-bottom:20px">
+      <label>Merge Mode</label>
+      <div class="mode-toggle">
+        <button class="mode-btn active" data-mode="append" onclick="setMode('append', this)">
+          <span class="mode-icon">📋</span>
+          Stack Rows
+        </button>
+        <button class="mode-btn" data-mode="sheets" onclick="setMode('sheets', this)">
+          <span class="mode-icon">🗂️</span>
+          Separate Sheets
+        </button>
+      </div>
+    </div>
+
+    <div class="options-grid">
+      <div class="option-group">
+        <label>Output File Name</label>
+        <input type="text" id="output-name" value="merged_output" placeholder="merged_output" />
+      </div>
+    </div>
+
+    <button class="merge-btn" id="merge-btn" onclick="mergeFiles()" disabled>
+      <span class="btn-text">⚡ Merge Excel Files</span>
+      <span class="btn-loading"><span class="spinner"></span> Processing…</span>
+    </button>
+  </div>
+
+  <div id="result"></div>
+
+  <footer>Built with Python · http.server · pandas · openpyxl</footer>
+</div>
+
+<script>
+  let selectedFiles = [];
+  let mergeMode = 'append';
+
+  function setMode(mode, btn) {
+    mergeMode = mode;
+    document.querySelectorAll('.mode-btn').forEach(b => b.classList.remove('active'));
+    btn.classList.add('active');
+  }
+
+  const dropZone = document.getElementById('drop-zone');
+  const fileInput = document.getElementById('file-input');
+  const fileList = document.getElementById('file-list');
+  const mergeBtn = document.getElementById('merge-btn');
+
+  dropZone.addEventListener('dragover', e => { e.preventDefault(); dropZone.classList.add('dragover'); });
+  dropZone.addEventListener('dragleave', () => dropZone.classList.remove('dragover'));
+  dropZone.addEventListener('drop', e => {
+    e.preventDefault();
+    dropZone.classList.remove('dragover');
+    addFiles([...e.dataTransfer.files]);
+  });
+
+  fileInput.addEventListener('change', () => {
+    addFiles([...fileInput.files]);
+    fileInput.value = '';
+  });
+
+  function addFiles(newFiles) {
+    const valid = newFiles.filter(f => /\.(xlsx|xls|csv)$/i.test(f.name));
+    valid.forEach(f => {
+      if (!selectedFiles.find(x => x.name === f.name && x.size === f.size)) {
+        selectedFiles.push(f);
+      }
+    });
+    renderFileList();
+  }
+
+  function removeFile(idx) {
+    selectedFiles.splice(idx, 1);
+    renderFileList();
+  }
+
+  function formatSize(bytes) {
+    if (bytes < 1024) return bytes + ' B';
+    if (bytes < 1024 * 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return (bytes / (1024 * 1024)).toFixed(1) + ' MB';
+  }
+
+  function renderFileList() {
+    fileList.innerHTML = selectedFiles.map((f, i) => `
+      <div class="file-item">
+        <span class="file-icon">📄</span>
+        <span class="file-name">${f.name}</span>
+        <span class="file-size">${formatSize(f.size)}</span>
+        <button class="file-remove" onclick="removeFile(${i})">✕</button>
+      </div>
+    `).join('');
+    mergeBtn.disabled = selectedFiles.length < 1;
+  }
+
+  async function mergeFiles() {
+    if (selectedFiles.length === 0) return;
+
+    const btn = document.getElementById('merge-btn');
+    const result = document.getElementById('result');
+    btn.classList.add('loading');
+    btn.disabled = true;
+    result.style.display = 'none';
+
+    const formData = new FormData();
+    selectedFiles.forEach(f => formData.append('files', f));
+    formData.append('merge_mode', mergeMode);
+    formData.append('output_name', document.getElementById('output-name').value || 'merged_output');
+
+    try {
+      const resp = await fetch('/merge', { method: 'POST', body: formData });
+      const data = await resp.json();
+
+      if (data.success) {
+        result.className = 'success';
+        result.innerHTML = `
+          <div class="result-header">
+            <span class="result-icon">✅</span>
+            <span class="result-title">Merge Complete!</span>
+          </div>
+          <div class="result-stats">
+            <div class="stat"><span class="stat-val">${data.files_merged}</span><span class="stat-label">Files Merged</span></div>
+            <div class="stat"><span class="stat-val">${data.rows.toLocaleString()}</span><span class="stat-label">Total Rows</span></div>
+            <div class="stat"><span class="stat-val">${data.sheets}</span><span class="stat-label">Sheet${data.sheets > 1 ? 's' : ''}</span></div>
+          </div>
+          <a class="download-btn" href="/download/${encodeURIComponent(data.filename)}">⬇ Download ${data.filename}</a>
+        `;
+      } else {
+        result.className = 'error';
+        result.innerHTML = `
+          <div class="result-header">
+            <span class="result-icon">❌</span>
+            <span class="result-title">Something went wrong</span>
+          </div>
+          <div class="error-msg">${data.error}</div>
+        `;
+      }
+    } catch (err) {
+      result.className = 'error';
+      result.innerHTML = `
+        <div class="result-header">
+          <span class="result-icon">❌</span>
+          <span class="result-title">Connection Error</span>
+        </div>
+        <div class="error-msg">${err.message}</div>
+      `;
+    }
+
+    result.style.display = 'block';
+    btn.classList.remove('loading');
+    btn.disabled = false;
+  }
+</script>
+</body>
+</html>
